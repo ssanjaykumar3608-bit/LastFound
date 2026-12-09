@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPublicDashboardPayload, getRawStore } from "@/lib/store";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(req: NextRequest) {
   const matchId = req.nextUrl.searchParams.get("matchId");
   const payload = getPublicDashboardPayload();

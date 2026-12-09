@@ -8,7 +8,9 @@ import {
   SearchX,
   Sparkles,
 } from "lucide-react";
+import type { AssistantAction } from "@/agents/assistantAgent";
 import { CampusZoneMap } from "@/components/CampusZoneMap";
+import { DetectiveAssistant } from "@/components/DetectiveAssistant";
 import { DetectiveConsole } from "@/components/DetectiveConsole";
 import { Header } from "@/components/Header";
 import { ItemDetailModal } from "@/components/ItemDetailModal";
@@ -150,6 +152,24 @@ export function DetectiveDashboard({
     setHighlightedRunId(related?.runId ?? null);
   };
 
+  const handleAssistantAction = (action: AssistantAction) => {
+    if (action.type === "open_intake_lost") {
+      setIntakeMode("lost");
+    } else if (action.type === "open_intake_found") {
+      setIntakeMode("found");
+    } else if (action.type === "open_verify") {
+      const m = dashboard.matches.find((x) => x.id === action.matchId);
+      if (m) setVerifyMatch(m);
+    } else if (action.type === "inspect_item") {
+      const item = dashboard.items.find((x) => x.id === action.itemId);
+      if (item) setInspectItem(item);
+    } else if (action.type === "filter_zone") {
+      setSelectedZone(action.zoneId);
+    } else if (action.type === "open_console") {
+      setConsoleOpen(true);
+    }
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950">
       <Header
@@ -167,7 +187,7 @@ export function DetectiveDashboard({
       />
 
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 max-w-sm rounded-xl border border-emerald-300 dark:border-emerald-800 bg-slate-900 text-white px-4 py-3 shadow-xl flex items-center gap-2.5 text-xs">
+        <div className="fixed bottom-20 right-5 z-50 max-w-sm rounded-xl border border-emerald-300 dark:border-emerald-800 bg-slate-900 text-white px-4 py-3 shadow-xl flex items-center gap-2.5 text-xs">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{toast}</span>
         </div>
@@ -222,6 +242,8 @@ export function DetectiveDashboard({
           matches={dashboard.matches}
           selectedZone={selectedZone}
           onSelectZone={setSelectedZone}
+          onInspectItem={(item) => setInspectItem(item)}
+          onOpenVerify={(match) => setVerifyMatch(match)}
         />
 
         <MatchFeed
@@ -271,6 +293,12 @@ export function DetectiveDashboard({
         item={inspectItem}
         traces={dashboard.traces}
         onClose={() => setInspectItem(null)}
+      />
+
+      <DetectiveAssistant
+        geminiMode={dashboard.metrics.geminiMode}
+        onAction={handleAssistantAction}
+        selectedZone={selectedZone}
       />
     </div>
   );

@@ -1,4 +1,5 @@
 import fs from "fs";
+import os from "os";
 import path from "path";
 import { isGeminiConfigured } from "@/agents/geminiClient";
 import {
@@ -26,8 +27,17 @@ interface DetectiveStoreData {
   verifications: Record<string, VerificationSession>;
 }
 
-const DATA_DIR = path.join(process.cwd(), ".data");
+const IS_SERVERLESS = Boolean(
+  process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME
+);
+const DATA_DIR = IS_SERVERLESS
+  ? path.join(os.tmpdir(), "lost-and-found-detective")
+  : path.join(process.cwd(), ".data");
 const STORE_FILE = path.join(DATA_DIR, "detective-store.json");
+
+const globalForStore = globalThis as typeof globalThis & {
+  __detectiveMemoryStore?: DetectiveStoreData;
+};
 
 function createInitialData(): DetectiveStoreData {
   return {
@@ -39,29 +49,29 @@ function createInitialData(): DetectiveStoreData {
   };
 }
 
-let memoryStore: DetectiveStoreData | null = null;
-
 function readStore(): DetectiveStoreData {
-  if (memoryStore) return memoryStore;
+  if (globalForStore.__detectiveMemoryStore) {
+    return globalForStore.__detectiveMemoryStore;
+  }
   try {
     if (fs.existsSync(STORE_FILE)) {
       const raw = fs.readFileSync(STORE_FILE, "utf-8");
       const parsed = JSON.parse(raw) as DetectiveStoreData;
       if (Array.isArray(parsed.items) && Array.isArray(parsed.matches)) {
-        memoryStore = parsed;
-        return memoryStore;
+        globalForStore.__detectiveMemoryStore = parsed;
+        return globalForStore.__detectiveMemoryStore;
       }
     }
   } catch {
     // Fallback to seed data
   }
-  memoryStore = createInitialData();
-  persistStore(memoryStore);
-  return memoryStore;
+  globalForStore.__detectiveMemoryStore = createInitialData();
+  persistStore(globalForStore.__detectiveMemoryStore);
+  return globalForStore.__detectiveMemoryStore;
 }
 
 function persistStore(data: DetectiveStoreData): void {
-  memoryStore = data;
+  globalForStore.__detectiveMemoryStore = data;
   try {
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, { recursive: true });

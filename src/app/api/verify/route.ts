@@ -13,6 +13,8 @@ import {
 } from "@/lib/store";
 import { AgentTraceEvent, VerificationSession } from "@/lib/types";
 
+export const dynamic = "force-dynamic";
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -87,12 +89,21 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "submit") {
-      const existing = store.verifications[matchId];
+      let existing = store.verifications[matchId];
       if (!existing) {
-        return NextResponse.json(
-          { error: "Verification session not initialized" },
-          { status: 400 }
-        );
+        const fallbackQuestions = Array.isArray(body.questions)
+          ? body.questions
+          : (await generateVerificationQuestions(lostItem, foundItem)).questions;
+        existing = {
+          id: `ver-${Date.now()}`,
+          matchId,
+          questions: fallbackQuestions,
+          answers: [],
+          status: "pending",
+          score: 0,
+          feedback: "",
+          createdAt: new Date().toISOString(),
+        };
       }
 
       const answers = Array.isArray(body.answers) ? body.answers : [];

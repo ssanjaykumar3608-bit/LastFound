@@ -20,6 +20,8 @@ interface CampusZoneMapProps {
   matches: MatchRecord[];
   selectedZone: CampusZoneId | "all";
   onSelectZone: (zone: CampusZoneId | "all") => void;
+  onInspectItem?: (item: PublicLostFoundItem) => void;
+  onOpenVerify?: (match: MatchRecord) => void;
 }
 
 export function CampusZoneMap({
@@ -27,6 +29,8 @@ export function CampusZoneMap({
   matches,
   selectedZone,
   onSelectZone,
+  onInspectItem,
+  onOpenVerify,
 }: CampusZoneMapProps) {
   const activeZoneNode =
     selectedZone === "all" ? null : CAMPUS_ZONES[selectedZone];
@@ -101,6 +105,8 @@ export function CampusZoneMap({
             matches={matches}
             selectedZone={selectedZone}
             onSelectZone={onSelectZone}
+            onInspectItem={onInspectItem}
+            onOpenVerify={onOpenVerify}
           />
         </div>
 

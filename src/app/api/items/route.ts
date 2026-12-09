@@ -9,6 +9,8 @@ import {
 } from "@/lib/store";
 import { CampusZoneId, ItemType } from "@/lib/types";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   const payload = getPublicDashboardPayload();
   return NextResponse.json(payload);

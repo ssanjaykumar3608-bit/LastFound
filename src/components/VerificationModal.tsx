@@ -209,6 +209,7 @@ export function VerificationModal({
           action: "submit",
           matchId: match.id,
           answers: formatted,
+          questions: session.questions,
         }),
       });
       const data = await res.json();
